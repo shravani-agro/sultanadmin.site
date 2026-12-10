@@ -1,0 +1,27 @@
+{
+  "name": "DPSara777 Official — Live Satta Matka",
+  "short_name": "DPSara777",
+  "description": "Original & Official Website for Live Satta Matka Results Today, Free Kalyan Jodi & Pana Charts, and Verified App Download.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#F59E0B",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "/images/logo/icon/dpsara777-favicon-180.png",
+      "type": "image/png",
+      "sizes": "180x180"
+    },
+    {
+      "src": "/images/logo/icon/dpsara777-favicon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

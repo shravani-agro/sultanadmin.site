@@ -1,7 +1,7 @@
 {
-  "name": "DPSara777 Official — Live Satta Matka",
-  "short_name": "DPSara777",
-  "description": "Original & Official Website for Live Satta Matka Results Today, Free Kalyan Jodi & Pana Charts, and Verified App Download.",
+  "name": "SultanAdmin — Command Portal",
+  "short_name": "SultanAdmin",
+  "description": "Internal administration portal for managing markets, results, users, and transactions.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0d1117",

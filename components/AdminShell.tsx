@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { useTheme } from "@/components/useTheme";
+import { InstallAppButton } from "@/components/PwaManager";
 import { Button, Spinner, cn } from "@/components/ui";
 import { ToastContainer } from "@/components/Toast";
 import { CommandPalette } from "@/components/CommandPalette";
@@ -450,10 +451,10 @@ export default function DashboardLayout({
       <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md lg:flex transition-colors">
         <div className="flex items-center gap-2.5 px-5 py-5 border-b border-slate-100 dark:border-slate-800/80">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-md ring-1 ring-brand-500/10">
-            <img src="/images/logo/dpsara777-logo.svg" alt="SultanAdmin Logo" className="h-full w-full object-cover" />
+            <img src="/icons/icon-192.png" alt="SultanAdmin Logo" className="h-full w-full object-cover" />
           </div>
           <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Satta<span className="text-brand-500">Admin</span>
+            Sultan<span className="text-brand-500">Admin</span>
           </span>
         </div>
         <div className="px-3 py-2.5">
@@ -483,6 +484,7 @@ export default function DashboardLayout({
             </span>
           </div>
           <div className="px-2 pb-3 text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">{username || (isSubAdmin ? "Sub-Admin" : "OurAdmin_777")}</div>
+          <InstallAppButton variant="sidebar" />
           <Button variant="outline" size="sm" className="w-full" onClick={logout}>
             Logout
           </Button>
@@ -507,10 +509,10 @@ export default function DashboardLayout({
           <div className="flex items-center justify-between px-5 py-5 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-2">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-md ring-1 ring-brand-500/10">
-                <img src="/images/logo/dpsara777-logo.svg" alt="SultanAdmin Logo" className="h-full w-full object-cover" />
+                <img src="/icons/icon-192.png" alt="SultanAdmin Logo" className="h-full w-full object-cover" />
               </div>
               <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                Satta<span className="text-brand-500">Admin</span>
+                Sultan<span className="text-brand-500">Admin</span>
               </span>
             </div>
             <button
@@ -538,6 +540,7 @@ export default function DashboardLayout({
               Signed in as
             </div>
             <div className="px-2 pb-3 text-sm font-semibold text-slate-800 dark:text-slate-200">{username || "OurAdmin_777"}</div>
+            <InstallAppButton variant="sidebar" />
             <Button variant="outline" size="sm" className="w-full" onClick={logout}>
               Logout
             </Button>
@@ -560,7 +563,7 @@ export default function DashboardLayout({
               </svg>
             </button>
             <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center overflow-hidden rounded-xl lg:hidden shadow-sm ring-1 ring-brand-500/10 shrink-0">
-              <img src="/images/logo/dpsara777-logo.svg" alt="SultanAdmin Logo" className="h-full w-full object-cover" />
+              <img src="/icons/icon-192.png" alt="SultanAdmin Logo" className="h-full w-full object-cover" />
             </div>
 
             {/* Breadcrumb Navigation on Desktop */}
@@ -617,6 +620,9 @@ export default function DashboardLayout({
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               {username || "OurAdmin_777"}
             </span>
+
+            {/* Install PWA App Button */}
+            <InstallAppButton variant="compact" />
 
             {/* Theme Toggle Button */}
             <button

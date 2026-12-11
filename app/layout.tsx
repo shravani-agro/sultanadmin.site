@@ -1,7 +1,19 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import AdminShell from "@/components/AdminShell";
+import { PwaProvider } from "@/components/PwaManager";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0f172a" },
+    { media: "(prefers-color-scheme: dark)", color: "#020617" },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://sultanadmin.site"),
@@ -10,6 +22,19 @@ export const metadata: Metadata = {
     template: "%s | Sultan Admin",
   },
   description: "Private operations and administration console for Sultan Admin.",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "SultanAdmin",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/icon-180.png", sizes: "180x180", type: "image/png" }],
+  },
   robots: {
     index: false,
     follow: false,
@@ -58,9 +83,11 @@ export default function RootLayout({
         />
       </head>
       <body suppressHydrationWarning>
-        <AuthProvider>
-          <AdminShell>{children}</AdminShell>
-        </AuthProvider>
+        <PwaProvider>
+          <AuthProvider>
+            <AdminShell>{children}</AdminShell>
+          </AuthProvider>
+        </PwaProvider>
       </body>
     </html>
   );

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { Button, Input, ErrorMsg } from "@/components/ui";
+import { InstallAppButton } from "@/components/PwaManager";
 import { motion } from "framer-motion";
 
 const MAX_ATTEMPTS = 5;
@@ -71,8 +72,8 @@ export default function SultanAdminLoginPage() {
         <div className="mb-8 flex flex-col items-center text-center">
           <div className="mb-4 flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl shadow-[0_0_35px_rgba(244,63,94,0.3)] ring-2 ring-brand-500/30 bg-ink-900 backdrop-blur-xl">
             <img
-              src="/images/logo/dpsara777-logo.svg"
-              alt="Admin Portal Logo"
+              src="/icons/icon-192.png"
+              alt="SultanAdmin Logo"
               className="h-full w-full object-cover"
             />
           </div>
@@ -180,6 +181,7 @@ export default function SultanAdminLoginPage() {
                 : "Sign In Securely"}
             </Button>
           </form>
+          <InstallAppButton variant="login" />
         </div>
 
         <p className="mt-6 text-center text-[11px] font-semibold text-slate-500 tracking-wider uppercase">

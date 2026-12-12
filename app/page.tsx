@@ -10,6 +10,7 @@ import { UserCell } from "@/components/UserCell";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   getOverviewStats,
+  getBrandAnalytics,
   getMarketSummaries,
   getTopBettors,
   getUserGrowth,
@@ -46,6 +47,8 @@ export default function DashboardPage() {
   const { isSubAdmin, loading: authLoading } = useAuth();
 
   const [stats, setStats] = useState<any>(null);
+  const [brandAnalytics, setBrandAnalytics] = useState<any>(null);
+  const [brandChartMetric, setBrandChartMetric] = useState<"downloads" | "deposits">("downloads");
   const [markets, setMarkets] = useState<any[]>([]);
   const [topBettors, setTopBettors] = useState<any[]>([]);
   const [growth, setGrowth] = useState<any[]>([]);
@@ -73,14 +76,16 @@ export default function DashboardPage() {
     setIsRefreshing(true);
     setError(null);
     try {
-      const [s, m, t, g, dw] = await Promise.all([
+      const [s, ba, m, t, g, dw] = await Promise.all([
         getOverviewStats(dateFrom || undefined, dateTo || undefined),
+        getBrandAnalytics(dateFrom || undefined, dateTo || undefined, 14).catch(() => null),
         getMarketSummaries(),
         getTopBettors(5),
         getUserGrowth(30),
         getDepositWithdrawalReport(period, 30),
       ]);
       setStats(s);
+      if (ba) setBrandAnalytics(ba);
       setMarkets(m);
       setTopBettors(t);
       setGrowth(g);
@@ -358,6 +363,189 @@ export default function DashboardPage() {
             </motion.div>
           ))}
         </motion.div>
+
+        {/* Dual-Brand Downloads & Separated Analytics (DPSara777 vs Mahadev777) */}
+        {brandAnalytics?.brands && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45 }}
+            className="space-y-4"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>📲 Brand Downloads &amp; Platform Analytics</span>
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Live APK downloads, app installs, player activity, financial volume &amp; active payment gateways per brand.
+                </p>
+              </div>
+              <Link
+                href="/settings"
+                className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition"
+              >
+                <span>⚙️ Configure App Gateways</span>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {([
+                {
+                  key: "dpsara",
+                  title: "DPSara777",
+                  badge: "Crown Brand",
+                  icon: "👑",
+                  borderClass: "border-brand-500/30 bg-gradient-to-br from-brand-500/[0.06] to-white dark:to-slate-900/80",
+                  accentText: "text-brand-600 dark:text-brand-400",
+                },
+                {
+                  key: "mahadev",
+                  title: "Mahadev777",
+                  badge: "Trishul Brand",
+                  icon: "🔱",
+                  borderClass: "border-amber-500/30 bg-gradient-to-br from-amber-500/[0.06] to-white dark:to-slate-900/80",
+                  accentText: "text-amber-600 dark:text-amber-400",
+                },
+              ] as const).map((meta) => {
+                const b = brandAnalytics.brands[meta.key] || {};
+                const gwLabel =
+                  b.active_gateway === "manual"
+                    ? "💬 WhatsApp"
+                    : b.active_gateway === "bokapg"
+                    ? "🌐 BokaPG"
+                    : b.active_gateway === "bulkpe"
+                    ? "🚀 BulkPe"
+                    : "💳 Cashfree";
+                return (
+                  <Card
+                    key={meta.key}
+                    className={`rounded-2xl border p-4 sm:p-5 shadow-xs ${meta.borderClass}`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-4">
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-2xl">{meta.icon}</span>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
+                              {meta.title}
+                            </h3>
+                            <Badge color={meta.key === "mahadev" ? "amber" : "brand"}>{meta.badge}</Badge>
+                          </div>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Gateway: <strong className={meta.accentText}>{gwLabel}</strong>
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
+                          Net P/L
+                        </span>
+                        <span
+                          className={`text-sm sm:text-base font-mono font-extrabold ${
+                            Number(b.net_pl || 0) >= 0
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                          }`}
+                        >
+                          {Number(b.net_pl || 0) >= 0 ? "+" : ""}
+                          {fmtMoney(b.net_pl || 0)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      {[
+                        { lbl: "App Installs", val: fmtNum(b.app_installs || 0), sub: `+${fmtNum(b.installs_24h || 0)} (24h)` },
+                        { lbl: "Web APK Clicks", val: fmtNum(b.download_clicks || 0), sub: "Website downloads" },
+                        { lbl: "Total Users", val: fmtNum(b.total_users || 0), sub: `${fmtNum(b.active_users_24h || 0)} active 24h` },
+                        { lbl: "New Signups", val: fmtNum(b.new_users || 0), sub: dateFrom || dateTo ? "In range" : "Today" },
+                        { lbl: "Deposits", val: fmtMoney(b.total_deposits || 0), sub: "Completed" },
+                        { lbl: "Withdrawals", val: fmtMoney(b.total_withdrawals || 0), sub: `${fmtNum(b.pending_withdrawals || 0)} pending` },
+                        { lbl: "Total Bets", val: fmtNum(b.total_bets || 0), sub: "All bets" },
+                        { lbl: "Turnover", val: fmtMoney(b.total_stakes || 0), sub: `Payout ${fmtMoney(b.total_payouts || 0)}` },
+                      ].map((tile) => (
+                        <div
+                          key={tile.lbl}
+                          className="rounded-xl border border-slate-200/70 dark:border-slate-800/80 bg-white/70 dark:bg-slate-950/40 p-2.5"
+                        >
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                            {tile.lbl}
+                          </div>
+                          <div className="text-sm sm:text-base font-extrabold font-mono text-slate-900 dark:text-slate-100 mt-0.5 truncate">
+                            {tile.val}
+                          </div>
+                          <div className="text-[10px] text-slate-500 truncate">{tile.sub}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+
+            {/* Dual-Brand Trend Comparison Chart */}
+            <Card
+              title="📊 DPSara777 vs Mahadev777 — Downloads & Deposits (14 Days)"
+              actions={
+                <div className="flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setBrandChartMetric("downloads")}
+                    className={`px-2.5 py-1 rounded-lg font-semibold transition ${
+                      brandChartMetric === "downloads"
+                        ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                        : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                    }`}
+                  >
+                    Installs &amp; Clicks
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBrandChartMetric("deposits")}
+                    className={`px-2.5 py-1 rounded-lg font-semibold transition ${
+                      brandChartMetric === "deposits"
+                        ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                        : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                    }`}
+                  >
+                    Deposits (₹)
+                  </button>
+                </div>
+              }
+            >
+              <div className="h-64 min-h-[256px] w-full">
+                {mounted && (
+                  <ResponsiveContainer width="100%" height={256}>
+                    {brandChartMetric === "downloads" ? (
+                      <BarChart data={brandAnalytics.daily_series || []}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+                        <XAxis dataKey="date" tick={{ fill: "#64748b", fontSize: 11 }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fill: "#64748b", fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                        <Tooltip contentStyle={tooltipStyle} />
+                        <Legend wrapperStyle={{ fontSize: "12px", color: "#94a3b8" }} />
+                        <Bar dataKey="dpsara_installs" name="DPSara Installs" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="mahadev_installs" name="Mahadev Installs" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="dpsara_clicks" name="DPSara Web Clicks" fill="#93c5fd" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="mahadev_clicks" name="Mahadev Web Clicks" fill="#fde68a" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    ) : (
+                      <BarChart data={brandAnalytics.daily_series || []}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+                        <XAxis dataKey="date" tick={{ fill: "#64748b", fontSize: 11 }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fill: "#64748b", fontSize: 11 }} axisLine={false} tickLine={false} />
+                        <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => fmtMoney(Number(v))} />
+                        <Legend wrapperStyle={{ fontSize: "12px", color: "#94a3b8" }} />
+                        <Bar dataKey="dpsara_deposits" name="DPSara Deposits" fill="#10b981" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="mahadev_deposits" name="Mahadev Deposits" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    )}
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </Card>
+          </motion.div>
+        )}
 
         {/* Visual Charts */}
         <motion.div 

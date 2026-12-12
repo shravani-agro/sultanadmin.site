@@ -124,12 +124,16 @@ export default function SettingsPage() {
   const [userNotifSending, setUserNotifSending] = useState(false);
 
   // Payment Gateway states (initialized from server, never default-saved before load)
-  const [activeGateway, setActiveGateway] = useState<"cashfree" | "bokapg" | "bulkpe" | "manual" | null>(null);
+  type GatewayId = "cashfree" | "bokapg" | "bulkpe" | "manual";
+  const [dpsaraGateway, setDpsaraGateway] = useState<GatewayId | null>(null);
+  const [mahadevGateway, setMahadevGateway] = useState<GatewayId | null>(null);
+  const [editingBrand, setEditingBrand] = useState<"dpsara" | "mahadev">("dpsara");
   const [gatewayLoaded, setGatewayLoaded] = useState(false);
   const [gatewayError, setGatewayError] = useState<string | null>(null);
   const [minDepositAmount, setMinDepositAmount] = useState<number>(100);
   const [maxDepositAmount, setMaxDepositAmount] = useState<number>(1000);
-  const [manualWhatsApp, setManualWhatsApp] = useState<string>("");
+  const [manualWhatsAppDpsara, setManualWhatsAppDpsara] = useState<string>("");
+  const [manualWhatsAppMahadev, setManualWhatsAppMahadev] = useState<string>("");
   const [bokapgApiKey, setBokapgApiKey] = useState<string>("");
   const [bulkpeApiKey, setBulkpeApiKey] = useState<string>("");
   const [gatewayInfo, setGatewayInfo] = useState<any>(null);
@@ -209,23 +213,25 @@ export default function SettingsPage() {
         console.warn("Could not load Fun Target settings:", err);
       }
 
-      // Load Payment Gateway Selection
+      // Load Payment Gateway Selection (per-brand: DPSara777 & Mahadev777)
       try {
         setGatewayError(null);
         const gw = await getPaymentGatewaySettings();
         setGatewayInfo(gw);
-        if (gw.active_gateway) {
-          setActiveGateway(gw.active_gateway as "cashfree" | "bokapg" | "bulkpe" | "manual");
-        }
+        const dpGw = (gw.dpsara_gateway || gw.active_gateway) as GatewayId | undefined;
+        const mhGw = (gw.mahadev_gateway || dpGw) as GatewayId | undefined;
+        if (dpGw) setDpsaraGateway(dpGw);
+        if (mhGw) setMahadevGateway(mhGw);
         if (gw.min_deposit_amount !== undefined) {
           setMinDepositAmount(Number(gw.min_deposit_amount) || 100);
         }
         if (gw.max_deposit_amount !== undefined) {
           setMaxDepositAmount(Number(gw.max_deposit_amount) || 1000);
         }
-        if (gw.manual_whatsapp_number) {
-          setManualWhatsApp(gw.manual_whatsapp_number);
-        }
+        const dpWa = gw.manual_whatsapp_dpsara ?? gw.manual_whatsapp_number ?? "";
+        const mhWa = gw.manual_whatsapp_mahadev ?? dpWa;
+        setManualWhatsAppDpsara(dpWa);
+        setManualWhatsAppMahadev(mhWa);
         setGatewayLoaded(true);
       } catch (err: any) {
         console.warn("Could not load gateway settings:", err);
@@ -590,9 +596,30 @@ export default function SettingsPage() {
     }
   }
 
+  const gwLabel = (gw: string | null) =>
+    gw === "manual"
+      ? "💬 WhatsApp Support"
+      : gw === "cashfree"
+      ? "💳 Cashfree PG"
+      : gw === "bokapg"
+      ? "🌐 BokaPG"
+      : gw === "bulkpe"
+      ? "🚀 BulkPe"
+      : "Not Set";
+
+  const selectedBrandGateway = editingBrand === "mahadev" ? mahadevGateway : dpsaraGateway;
+
+  function selectGatewayForEditingBrand(gw: GatewayId) {
+    if (editingBrand === "mahadev") {
+      setMahadevGateway(gw);
+    } else {
+      setDpsaraGateway(gw);
+    }
+  }
+
   async function submitGatewaySettings(e: React.FormEvent) {
     e.preventDefault();
-    if (!gatewayLoaded || !activeGateway) {
+    if (!gatewayLoaded || !dpsaraGateway || !mahadevGateway) {
       setError("Payment gateway settings have not finished loading from the server. Please wait or refresh.");
       return;
     }
@@ -602,25 +629,21 @@ export default function SettingsPage() {
     setTestResult(null);
     try {
       await updatePaymentGatewaySettings({
-        active_gateway: activeGateway,
+        active_gateway: dpsaraGateway,
+        dpsara_gateway: dpsaraGateway,
+        mahadev_gateway: mahadevGateway,
         min_deposit_amount: minDepositAmount,
         max_deposit_amount: maxDepositAmount,
-        manual_whatsapp_number: manualWhatsApp,
+        manual_whatsapp_number: manualWhatsAppDpsara,
+        manual_whatsapp_dpsara: manualWhatsAppDpsara,
+        manual_whatsapp_mahadev: manualWhatsAppMahadev,
         ...(bokapgApiKey ? { bokapg_api_key: bokapgApiKey } : {}),
         ...(bulkpeApiKey ? { bulkpe_api_key: bulkpeApiKey } : {}),
       });
       setBokapgApiKey("");
       setBulkpeApiKey("");
       setMsg(
-        `Active payment gateway successfully switched to: ${
-          activeGateway === "manual"
-            ? "💬 Direct WhatsApp Admin Deposit (Manual)"
-            : activeGateway === "cashfree"
-            ? "💳 Cashfree PG"
-            : activeGateway === "bokapg"
-            ? "🌐 BokaPG (Web Checkout - PayFromUPI)"
-            : "🚀 BulkPe (Payment Gateway)"
-        }!`
+        `Saved gateways — DPSara777: ${gwLabel(dpsaraGateway)} • Mahadev777: ${gwLabel(mahadevGateway)}`
       );
       load();
     } catch (err: any) {
@@ -921,10 +944,10 @@ export default function SettingsPage() {
         </form>
       </Card>
 
-      {/* 1. Deposit Payment Gateway Switcher */}
+      {/* 1. Deposit Payment Gateway Switcher (Per-Brand: DPSara777 & Mahadev777) */}
       <Card
-        title="💳 Deposit Payment Gateway"
-        subtitle="Choose how players add funds: Direct WhatsApp Admin Support, Cashfree PG, BokaPG (PayFromUPI), or BulkPe. Configure minimum deposit and WhatsApp contact."
+        title="💳 Deposit Payment Gateways (DPSara777 & Mahadev777)"
+        subtitle="Independently assign which payment gateway each mobile app uses: Direct WhatsApp Support, Cashfree PG, BulkPe, or BokaPG."
       >
         <form onSubmit={submitGatewaySettings} className="space-y-6">
           {gatewayError && (
@@ -935,152 +958,175 @@ export default function SettingsPage() {
               </Button>
             </div>
           )}
+
+          {/* Brand Target Switcher & Live Summary */}
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-3.5 sm:p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Select Brand to Customize
+              </div>
+              {selectedBrandGateway && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDpsaraGateway(selectedBrandGateway);
+                    setMahadevGateway(selectedBrandGateway);
+                  }}
+                  className="self-start sm:self-auto text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+                >
+                  Apply {gwLabel(selectedBrandGateway)} to Both Apps
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {([
+                { id: "dpsara" as const, icon: "👑", name: "DPSara777 App", gw: dpsaraGateway, accent: "border-brand-500 bg-brand-500/10" },
+                { id: "mahadev" as const, icon: "🔱", name: "Mahadev777 App", gw: mahadevGateway, accent: "border-amber-500 bg-amber-500/10" },
+              ]).map((b) => {
+                const isEditing = editingBrand === b.id;
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => setEditingBrand(b.id)}
+                    className={cn(
+                      "flex items-center justify-between gap-3 rounded-xl border-2 p-3 text-left transition",
+                      isEditing
+                        ? b.accent
+                        : "border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-950/50 hover:border-slate-300 dark:hover:border-slate-700"
+                    )}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-xl">{b.icon}</span>
+                      <div>
+                        <div className="text-sm font-bold text-slate-900 dark:text-white">{b.name}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {isEditing ? "Currently editing below" : "Click to switch gateway"}
+                        </div>
+                      </div>
+                    </div>
+                    <Badge color={b.id === "mahadev" ? "amber" : "brand"}>
+                      {gwLabel(b.gw)}
+                    </Badge>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Active Deposit Gateway
+                Choose Gateway for{" "}
+                <span className={editingBrand === "mahadev" ? "text-amber-500" : "text-brand-500"}>
+                  {editingBrand === "mahadev" ? "🔱 Mahadev777 App" : "👑 DPSara777 App"}
+                </span>
               </label>
               {!gatewayLoaded && !gatewayError && (
                 <span className="text-xs text-slate-400">Loading server setting...</span>
               )}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {/* Option 1: Manual WhatsApp Deposit */}
-              <div
-                onClick={() => setActiveGateway("manual")}
-                className={cn(
-                  "cursor-pointer rounded-2xl border-2 p-5 transition-all duration-200 relative overflow-hidden",
-                  activeGateway === "manual"
-                    ? "border-emerald-500 bg-emerald-500/10 shadow-sm"
-                    : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/50 hover:border-slate-300 dark:hover:border-slate-700"
-                )}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">💬</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {([
+                {
+                  id: "manual" as GatewayId,
+                  icon: "💬",
+                  title: "WhatsApp Support",
+                  subtitle: "Direct Admin Deposit",
+                  desc: "Opens Add Cash confirmation with player details and routes straight to your brand WhatsApp support number.",
+                  statusText: "✓ 100% Safe • Zero PG Rejections",
+                  statusOk: true,
+                },
+                {
+                  id: "cashfree" as GatewayId,
+                  icon: "💳",
+                  title: "Cashfree PG",
+                  subtitle: "Automated Web Checkout",
+                  desc: "Standard checkout supporting UPI Intent, Cards, Netbanking & Wallets with automatic deep-link return.",
+                  statusText: gatewayInfo?.cashfree?.configured ? `✓ Ready (${gatewayInfo.cashfree.env || "Production"})` : "⚠️ Credentials not set in .env",
+                  statusOk: Boolean(gatewayInfo?.cashfree?.configured),
+                },
+                {
+                  id: "bulkpe" as GatewayId,
+                  icon: "🚀",
+                  title: "BulkPe",
+                  subtitle: "PG Collection & UPI",
+                  desc: "Hosted BulkPe PG collection links with fast UPI confirmation and webhook settlement.",
+                  statusText: gatewayInfo?.bulkpe?.configured ? `✓ Configured (${gatewayInfo.bulkpe.masked_api_key || "Ready"})` : "⚠️ API Key not configured",
+                  statusOk: Boolean(gatewayInfo?.bulkpe?.configured),
+                },
+                {
+                  id: "bokapg" as GatewayId,
+                  icon: "🌐",
+                  title: "BokaPG (PayFromUPI)",
+                  subtitle: "Instant Web Checkout",
+                  desc: "PayFromUPI dynamic web checkout links with automated status verification and app return.",
+                  statusText: gatewayInfo?.bokapg?.configured ? `✓ Configured (${gatewayInfo.bokapg.masked_api_key || "Ready"})` : "⚠️ API Key not configured",
+                  statusOk: Boolean(gatewayInfo?.bokapg?.configured),
+                },
+              ]).map((gw) => {
+                const isSelectedForEditing = selectedBrandGateway === gw.id;
+                const usedByDp = dpsaraGateway === gw.id;
+                const usedByMh = mahadevGateway === gw.id;
+                const badgeText =
+                  usedByDp && usedByMh
+                    ? "BOTH APPS"
+                    : usedByDp
+                    ? "DPSARA"
+                    : usedByMh
+                    ? "MAHADEV"
+                    : "STANDBY";
+                const badgeColor =
+                  usedByDp && usedByMh
+                    ? "emerald"
+                    : usedByDp
+                    ? "brand"
+                    : usedByMh
+                    ? "amber"
+                    : "slate";
+                return (
+                  <div
+                    key={gw.id}
+                    onClick={() => selectGatewayForEditingBrand(gw.id)}
+                    className={cn(
+                      "cursor-pointer rounded-2xl border-2 p-4 transition-all duration-200 relative overflow-hidden flex flex-col justify-between",
+                      isSelectedForEditing
+                        ? editingBrand === "mahadev"
+                          ? "border-amber-500 bg-amber-500/10 shadow-sm"
+                          : "border-brand-500 bg-brand-500/10 shadow-sm"
+                        : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/50 hover:border-slate-300 dark:hover:border-slate-700"
+                    )}
+                  >
                     <div>
-                      <span className="font-bold text-slate-900 dark:text-slate-100 block">WhatsApp Support</span>
-                      <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">Direct Admin Deposit</span>
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl">{gw.icon}</span>
+                          <div>
+                            <span className="font-bold text-slate-900 dark:text-slate-100 block text-sm">
+                              {gw.title}
+                            </span>
+                            <span className="text-[11px] text-slate-500 font-medium">{gw.subtitle}</span>
+                          </div>
+                        </div>
+                        <Badge color={badgeColor}>{badgeText}</Badge>
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-2">
+                        {gw.desc}
+                      </p>
                     </div>
-                  </div>
-                  <Badge color={activeGateway === "manual" ? "emerald" : "slate"}>
-                    {activeGateway === "manual" ? "ACTIVE" : "STANDBY"}
-                  </Badge>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-2">
-                  When user taps Add Cash, a beautiful modal opens with user details &amp; amount, and opens WhatsApp directly to pay admin manually via QR/UPI.
-                </p>
-                <div className="mt-3 flex items-center justify-between text-[11px]">
-                  <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                    ✓ 100% Safe • No Gateway Rejections
-                  </span>
-                </div>
-              </div>
-
-              {/* Option 2: Cashfree PG */}
-              <div
-                onClick={() => setActiveGateway("cashfree")}
-                className={cn(
-                  "cursor-pointer rounded-2xl border-2 p-5 transition-all duration-200 relative overflow-hidden",
-                  activeGateway === "cashfree"
-                    ? "border-brand-500 bg-brand-500/10 shadow-sm"
-                    : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/50 hover:border-slate-300 dark:hover:border-slate-700"
-                )}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">💳</span>
-                    <div>
-                      <span className="font-bold text-slate-900 dark:text-slate-100 block">Cashfree PG</span>
-                      <span className="text-[11px] text-slate-500 font-medium">Automated Web Checkout</span>
-                    </div>
-                  </div>
-                  <Badge color={activeGateway === "cashfree" ? "emerald" : "slate"}>
-                    {activeGateway === "cashfree" ? "ACTIVE" : "STANDBY"}
-                  </Badge>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-2">
-                  Standard checkout flow supporting UPI, Cards, Netbanking, Wallets and Cashfree payment page.
-                </p>
-                <div className="mt-3 flex items-center justify-between text-[11px]">
-                  <span className={gatewayInfo?.cashfree?.configured ? "text-emerald-600 dark:text-emerald-400 font-medium" : "text-amber-500 font-medium"}>
-                    {gatewayInfo?.cashfree?.configured ? `✓ Ready (${gatewayInfo.cashfree.env || "Production"})` : "⚠️ Credentials not set in .env"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Option 3: BulkPe PG */}
-              <div
-                onClick={() => setActiveGateway("bulkpe")}
-                className={cn(
-                  "cursor-pointer rounded-2xl border-2 p-5 transition-all duration-200 relative overflow-hidden",
-                  activeGateway === "bulkpe"
-                    ? "border-brand-500 bg-brand-500/10 shadow-sm"
-                    : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/50 hover:border-slate-300 dark:hover:border-slate-700"
-                )}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">🚀</span>
-                    <div>
-                      <span className="font-bold text-slate-900 dark:text-slate-100 block">BulkPe</span>
-                      <span className="text-[11px] text-slate-500 font-medium">PG Collection &amp; UPI</span>
-                    </div>
-                  </div>
-                  <Badge color={activeGateway === "bulkpe" ? "emerald" : "slate"}>
-                    {activeGateway === "bulkpe" ? "ACTIVE" : "STANDBY"}
-                  </Badge>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-2">
-                  Hosted Payment Gateway collection powered by BulkPe. Generates checkout links supporting UPI, Cards, Net Banking &amp; Wallets.
-                </p>
-                <div className="mt-3 flex items-center justify-between text-[11px]">
-                  <span className={gatewayInfo?.bulkpe?.configured ? "text-emerald-600 dark:text-emerald-400 font-medium" : "text-amber-500 font-medium"}>
-                    {gatewayInfo?.bulkpe?.configured ? `✓ Configured (${gatewayInfo.bulkpe.masked_api_key || "Ready"})` : "⚠️ API Key not configured"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Option 4: BokaPG (Web Checkout) */}
-              <div
-                onClick={() => setActiveGateway("bokapg")}
-                className={cn(
-                  "cursor-pointer rounded-2xl border-2 p-5 transition-all duration-200 relative overflow-hidden",
-                  activeGateway === "bokapg"
-                    ? "border-brand-500 bg-brand-500/10 shadow-sm"
-                    : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/50 hover:border-slate-300 dark:hover:border-slate-700"
-                )}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">🌐</span>
-                    <div>
-                      <span className="font-bold text-slate-900 dark:text-slate-100 block">
-                        BokaPG (PayFromUPI)
-                      </span>
-                      <span className="text-[11px] text-slate-500 font-medium">
-                        Instant Web Checkout
+                    <div className="mt-3 text-[11px]">
+                      <span className={gw.statusOk ? "text-emerald-600 dark:text-emerald-400 font-medium" : "text-amber-500 font-medium"}>
+                        {gw.statusText}
                       </span>
                     </div>
                   </div>
-                  <Badge color={activeGateway === "bokapg" ? "emerald" : "slate"}>
-                    {activeGateway === "bokapg" ? "ACTIVE" : "STANDBY"}
-                  </Badge>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-2">
-                  Web-based checkout payment gateway powered by PayFromUPI. Generates dynamic checkout links with automated verification.
-                </p>
-                <div className="mt-3 flex items-center justify-between text-[11px]">
-                  <span className={gatewayInfo?.bokapg?.configured ? "text-emerald-600 dark:text-emerald-400 font-medium" : "text-amber-500 font-medium"}>
-                    {gatewayInfo?.bokapg?.configured ? `✓ Configured (${gatewayInfo.bokapg.masked_api_key || "Ready"})` : "⚠️ API Key not configured"}
-                  </span>
-                </div>
-              </div>
+                );
+              })}
             </div>
           </div>
 
-          {/* Deposit Limit & Contact Configuration */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+          {/* Deposit Limit & Per-Brand Contact Configuration */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Minimum Deposit Amount (₹)
@@ -1094,7 +1140,7 @@ export default function SettingsPage() {
                 placeholder="e.g. 100"
               />
               <p className="text-[11px] text-slate-500 mt-1">
-                Players cannot deposit less than this amount in the mobile app.
+                Players cannot deposit less than this amount.
               </p>
             </div>
 
@@ -1111,27 +1157,43 @@ export default function SettingsPage() {
                 placeholder="e.g. 1000"
               />
               <p className="text-[11px] text-slate-500 mt-1">
-                Players cannot deposit more than this amount. Higher amounts will disable Add Cash.
+                Maximum single deposit allowed across apps.
               </p>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Admin WhatsApp Number (For Manual Payment)
+                👑 DPSara777 Manual WhatsApp
               </label>
               <input
                 type="text"
-                value={manualWhatsApp}
-                onChange={(e) => setManualWhatsApp(e.target.value)}
+                value={manualWhatsAppDpsara}
+                onChange={(e) => setManualWhatsAppDpsara(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 placeholder="+91 95918 69306"
               />
               <p className="text-[11px] text-slate-500 mt-1">
-                Mobile app will redirect payment requests to this WhatsApp number.
+                Used when DPSara777 is set to Manual WhatsApp.
               </p>
             </div>
 
-            {activeGateway === "bulkpe" && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                🔱 Mahadev777 Manual WhatsApp
+              </label>
+              <input
+                type="text"
+                value={manualWhatsAppMahadev}
+                onChange={(e) => setManualWhatsAppMahadev(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                placeholder="+91 95918 69306"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">
+                Used when Mahadev777 is set to Manual WhatsApp.
+              </p>
+            </div>
+
+            {(dpsaraGateway === "bulkpe" || mahadevGateway === "bulkpe") && (
               <div className="sm:col-span-2 pt-1">
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   BulkPe API Key (Bearer Token)
@@ -1149,7 +1211,7 @@ export default function SettingsPage() {
               </div>
             )}
 
-            {activeGateway === "bokapg" && (
+            {(dpsaraGateway === "bokapg" || mahadevGateway === "bokapg") && (
               <div className="sm:col-span-2 pt-1">
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   BokaPG API Key (Bearer Token)
@@ -1220,8 +1282,8 @@ export default function SettingsPage() {
           )}
 
           <div className="flex justify-end">
-            <Button type="submit" disabled={gatewaySaving || !gatewayLoaded || !activeGateway} className="w-full sm:w-auto">
-              {gatewaySaving ? "Saving..." : !gatewayLoaded ? "Loading..." : "Save Active Gateway"}
+            <Button type="submit" disabled={gatewaySaving || !gatewayLoaded || !dpsaraGateway || !mahadevGateway} className="w-full sm:w-auto">
+              {gatewaySaving ? "Saving..." : !gatewayLoaded ? "Loading..." : "Save Payment Gateways"}
             </Button>
           </div>
         </form>

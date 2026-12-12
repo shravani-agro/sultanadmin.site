@@ -162,6 +162,14 @@ export async function getOverviewStats(dateFrom?: string, dateTo?: string) {
   return res.data;
 }
 
+export async function getBrandAnalytics(dateFrom?: string, dateTo?: string, days = 14) {
+  const params: any = { days };
+  if (dateFrom) params.date_from = dateFrom;
+  if (dateTo) params.date_to = dateTo;
+  const res = await client.get("/admin/stats/brand-analytics", { params });
+  return res.data;
+}
+
 export async function getRevenueReport(period: string, dateFrom?: string, dateTo?: string) {
   const params: any = { period };
   if (dateFrom) params.date_from = dateFrom;
@@ -430,9 +438,13 @@ export async function getPaymentGatewaySettings() {
 
 export async function updatePaymentGatewaySettings(payload: {
   active_gateway?: string;
+  dpsara_gateway?: string;
+  mahadev_gateway?: string;
   min_deposit_amount?: number;
   max_deposit_amount?: number;
   manual_whatsapp_number?: string;
+  manual_whatsapp_dpsara?: string;
+  manual_whatsapp_mahadev?: string;
   bokapg_api_key?: string;
   bokapg_api_url?: string;
   bokapg_status_url?: string;

@@ -10,7 +10,8 @@ import {
   cn,
 } from "@/components/ui";
 import { parseApiError } from "@/lib/error-parser";
-import { getAndarBaharBets, getAndarBaharStats } from "@/lib/admin";
+import { ClearHistoryButton } from "@/components/ClearHistoryButton";
+import { clearAndarBaharBets, getAndarBaharBets, getAndarBaharStats } from "@/lib/admin";
 
 export default function AndarBaharBidsHistoryPage() {
   const [items, setItems] = useState<any[]>([]);
@@ -55,9 +56,19 @@ export default function AndarBaharBidsHistoryPage() {
         title="Andar Bahar Bids History"
         description="Complete player bet ledger across global synchronized rounds."
         actions={
-          <Button variant="outline" size="sm" onClick={loadData} loading={loading}>
-            Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            <ClearHistoryButton
+              clearType="bets"
+              label="Clear Bids History"
+              confirmTitle="Clear Andar Bahar Bids History?"
+              confirmDescription="This permanently deletes settled and refunded Andar Bahar bets from completed rounds."
+              onClear={clearAndarBaharBets}
+              onCleared={loadData}
+            />
+            <Button variant="outline" size="sm" onClick={loadData} loading={loading}>
+              Refresh
+            </Button>
+          </div>
         }
       />
 

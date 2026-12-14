@@ -13,7 +13,8 @@ import {
   Modal,
 } from "@/components/ui";
 import { toast } from "@/components/Toast";
-import { getRealSpinProBets, getRealSpinProStats } from "@/lib/admin";
+import { ClearHistoryButton } from "@/components/ClearHistoryButton";
+import { clearRealSpinProBets, getRealSpinProBets, getRealSpinProStats } from "@/lib/admin";
 import { fmtDate, fmtDateTime, fmtMoney } from "@/lib/format";
 import { parseApiError } from "@/lib/error-parser";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
@@ -192,6 +193,14 @@ export default function RealSpinProBidsHistoryPage() {
               <Radio className={`w-3.5 h-3.5 ${autoRefresh ? "animate-pulse text-emerald-400" : ""}`} />
               {autoRefresh ? "Live Sync Active" : "Live Sync Off"}
             </button>
+            <ClearHistoryButton
+              clearType="bets"
+              label="Clear Bids History"
+              confirmTitle="Clear RealSpinPro Bids History?"
+              confirmDescription="This permanently deletes RealSpinPro bets from settled rounds."
+              onClear={clearRealSpinProBets}
+              onCleared={() => Promise.all([loadStats(), load()])}
+            />
             <Button
               variant="outline"
               size="sm"

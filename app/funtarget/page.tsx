@@ -28,7 +28,9 @@ import {
 } from "lucide-react";
 import { toast } from "@/components/Toast";
 import { parseApiError } from "@/lib/error-parser";
+import { ClearHistoryButton } from "@/components/ClearHistoryButton";
 import {
+  clearFunTargetRounds,
   getFunTargetSettings,
   updateFunTargetSettings,
   getFunTargetStats,
@@ -587,6 +589,19 @@ export default function FunTargetAdminPage() {
         {/* TAB 1: LIVE ROUNDS */}
         {activeTab === "rounds" && (
           <div className="mt-3 sm:mt-4 space-y-3 sm:space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Completed &amp; settled Fun Target rounds history
+              </p>
+              <ClearHistoryButton
+                clearType="rounds"
+                label="Clear Rounds History"
+                confirmTitle="Clear Fun Target Rounds History?"
+                confirmDescription="This permanently removes settled Fun Target rounds and their bets. Active open or locked rounds are preserved."
+                onClear={clearFunTargetRounds}
+                onCleared={fetchLiveGameData}
+              />
+            </div>
             {rounds.length === 0 ? (
               <div className="py-12 text-center text-slate-500 dark:text-slate-400 text-xs sm:text-sm">
                 No Fun Target rounds settled yet.

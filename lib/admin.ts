@@ -1087,6 +1087,16 @@ export async function getRealSpinProRounds(limit: number = 30): Promise<any[]> {
   return res.data;
 }
 
+export async function clearRealSpinProBets(): Promise<{ status: string; deleted_bets: number; deleted_rounds: number }> {
+  const res = await client.delete("/admin/realspinpro/bets");
+  return res.data;
+}
+
+export async function clearRealSpinProRounds(): Promise<{ status: string; deleted_rounds: number; deleted_bets: number }> {
+  const res = await client.delete("/admin/realspinpro/rounds");
+  return res.data;
+}
+
 /* ---------------- Andar Bahar ---------------- */
 export interface AndarBaharConfig {
   mode: "profit_driven" | "random";
@@ -1173,6 +1183,16 @@ export async function getAndarBaharRounds(limit: number = 30): Promise<any[]> {
   return res.data;
 }
 
+export async function clearAndarBaharBets(): Promise<{ status: string; deleted_bets: number; deleted_rounds: number }> {
+  const res = await client.delete("/admin/andar-bahar/bets");
+  return res.data;
+}
+
+export async function clearAndarBaharRounds(): Promise<{ status: string; deleted_rounds: number; deleted_bets: number }> {
+  const res = await client.delete("/admin/andar-bahar/rounds");
+  return res.data;
+}
+
 /* ---------------- Fun Target ---------------- */
 export interface FunTargetConfig {
   mode: "profit_driven" | "random";
@@ -1241,6 +1261,16 @@ export async function getFunTargetBets(
 
 export async function getFunTargetRounds(limit: number = 30): Promise<any[]> {
   const res = await client.get("/admin/funtarget/rounds", { params: { limit } });
+  return res.data;
+}
+
+export async function clearFunTargetBets(): Promise<{ status: string; deleted_bets: number; deleted_rounds: number }> {
+  const res = await client.delete("/admin/funtarget/bets");
+  return res.data;
+}
+
+export async function clearFunTargetRounds(): Promise<{ status: string; deleted_rounds: number; deleted_bets: number }> {
+  const res = await client.delete("/admin/funtarget/rounds");
   return res.data;
 }
 

@@ -215,7 +215,11 @@ export function CommandPalette() {
       }
 
       if (item.href) {
-        router.push(item.href);
+        if (item.href === "/support") {
+          window.open(item.href, "_blank", "noopener,noreferrer");
+        } else {
+          router.push(item.href);
+        }
       }
     },
     [router, setTheme, theme]

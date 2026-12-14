@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { Card, Badge, Spinner, ErrorMsg, PageHeader, Button, EmptyState } from "@/components/ui";
-import { getFunTargetBets, getFunTargetStats } from "@/lib/admin";
+import { ClearHistoryButton } from "@/components/ClearHistoryButton";
+import { clearFunTargetBets, getFunTargetBets, getFunTargetStats } from "@/lib/admin";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
 import { parseApiError } from "@/lib/error-parser";
 import { UserCell } from "@/components/UserCell";
@@ -42,10 +43,20 @@ export default function FunTargetBidsHistoryPage() {
         title="Fun Target Bids History"
         description="Inspect all player bets, multipliers (10x / 20x Double Bonus), and settlement status."
         actions={
-          <Button variant="outline" size="sm" onClick={loadData}>
-            <RefreshCw className="w-4 h-4 mr-1.5" />
-            Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            <ClearHistoryButton
+              clearType="bets"
+              label="Clear Bids History"
+              confirmTitle="Clear Fun Target Bids History?"
+              confirmDescription="This permanently deletes Fun Target bets from settled rounds."
+              onClear={clearFunTargetBets}
+              onCleared={loadData}
+            />
+            <Button variant="outline" size="sm" onClick={loadData}>
+              <RefreshCw className="w-4 h-4 mr-1.5" />
+              Refresh
+            </Button>
+          </div>
         }
       />
 

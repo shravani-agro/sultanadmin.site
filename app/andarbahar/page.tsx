@@ -25,7 +25,9 @@ import {
 } from "lucide-react";
 import { toast } from "@/components/Toast";
 import { parseApiError } from "@/lib/error-parser";
+import { ClearHistoryButton } from "@/components/ClearHistoryButton";
 import {
+  clearAndarBaharRounds,
   getAndarBaharSettings,
   updateAndarBaharSettings,
   getAndarBaharStats,
@@ -510,7 +512,20 @@ export default function AndarBaharAdminPage() {
 
           {/* TAB 1: ROUNDS HISTORY */}
           {activeTab === "rounds" && (
-            <div className="mt-3 sm:mt-4">
+            <div className="mt-3 sm:mt-4 space-y-3 sm:space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Completed Andar Bahar rounds history
+                </p>
+                <ClearHistoryButton
+                  clearType="rounds"
+                  label="Clear Rounds History"
+                  confirmTitle="Clear Andar Bahar Rounds History?"
+                  confirmDescription="This permanently removes completed Andar Bahar rounds and their logs/bets. Any live round is preserved."
+                  onClear={clearAndarBaharRounds}
+                  onCleared={fetchLiveGameData}
+                />
+              </div>
               {rounds.length === 0 ? (
                 <div className="py-12 text-center text-slate-500 text-xs sm:text-sm">
                   No Andar Bahar global rounds recorded yet.

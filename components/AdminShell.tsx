@@ -41,6 +41,7 @@ type NavItem = {
   icon: string;
   permKey?: string;
   superAdminOnly?: boolean;
+  externalNewTab?: boolean;
 };
 type NavGroup = { label: string; items: NavItem[] };
 
@@ -121,7 +122,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: "Engagement",
     items: [
       { href: "/whatsapp", label: "WhatsApp Marketing", icon: "📱", permKey: "show_support" },
-      { href: "/support", label: "Support Chat", icon: "💬", permKey: "show_support" },
+      { href: "/support", label: "Support Chat", icon: "💬", permKey: "show_support", externalNewTab: true },
     ],
   },
   {
@@ -218,6 +219,8 @@ function NavContent({
               <Link
                 key={item.href}
                 href={item.href}
+                target={item.externalNewTab ? "_blank" : undefined}
+                rel={item.externalNewTab ? "noopener noreferrer" : undefined}
                 onClick={onNavigate}
                 className={cn("nav-link flex items-center justify-between", active && "nav-link-active")}
               >
@@ -225,6 +228,14 @@ function NavContent({
                   <span className="w-5 text-center text-base leading-none">{item.icon}</span>
                   <span className="truncate">{item.label}</span>
                 </div>
+                {item.externalNewTab && (
+                  <span
+                    className="ml-auto inline-flex items-center justify-center rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-500"
+                    title="Opens in a new tab"
+                  >
+                    ↗ TAB
+                  </span>
+                )}
                 {isWithdrawals && pendingWithdrawals > 0 && (
                   <span className="ml-auto inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-black text-white bg-rose-600 rounded-full animate-pulse shadow-sm shadow-rose-600/50">
                     {pendingWithdrawals} PENDING
@@ -309,6 +320,7 @@ export default function DashboardLayout({
   const rawPathname = usePathname();
   const pathname = rawPathname || "";
   const isLoginPage = pathname === "/login";
+  const isStandaloneSupport = pathname === "/support" || pathname.startsWith("/support/");
   const [open, setOpen] = useState(false);
   const [navQuery, setNavQuery] = useState("");
   const { theme, setTheme } = useTheme();
@@ -335,7 +347,7 @@ export default function DashboardLayout({
   }, [isSubAdmin, pathname, hasPermission]);
 
   useEffect(() => {
-    if (isLoginPage || !authenticated) return;
+    if (isLoginPage || isStandaloneSupport || !authenticated) return;
     let mounted = true;
 
     const checkGames = async () => {
@@ -380,7 +392,7 @@ export default function DashboardLayout({
   }, [authenticated, isLoginPage, isSubAdmin, hasPermission]);
 
   useEffect(() => {
-    if (isLoginPage || !authenticated) return;
+    if (isLoginPage || isStandaloneSupport || !authenticated) return;
     let mounted = true;
     const checkWithdrawals = async () => {
       try {
@@ -441,6 +453,30 @@ export default function DashboardLayout({
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
         <Spinner />
       </div>
+    );
+  }
+
+  if (isStandaloneSupport) {
+    return (
+      <UserModalProvider>
+        <div className="h-screen w-screen overflow-hidden bg-[#111b21] text-[#e9edef]">
+          {isAllowed ? (
+            children
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center p-6 text-center">
+              <div className="mb-3 text-4xl">🔒</div>
+              <h2 className="text-lg font-bold text-[#e9edef]">Access Restricted</h2>
+              <p className="mt-1 max-w-sm text-sm text-[#8696a0]">
+                You do not have permission to view Support Chat. Contact your administrator.
+              </p>
+              <Link href="/" className="mt-4">
+                <Button size="sm">Return to Dashboard</Button>
+              </Link>
+            </div>
+          )}
+        </div>
+        <ToastContainer />
+      </UserModalProvider>
     );
   }
 

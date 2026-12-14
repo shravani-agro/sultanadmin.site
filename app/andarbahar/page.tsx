@@ -919,6 +919,59 @@ export default function AndarBaharAdminPage() {
                 </div>
               )}
 
+              {/* Anti-Losing-Streak & Separate Player Pool Controls */}
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-3">
+                <div>
+                  <div className="text-xs font-bold text-slate-900 dark:text-white">
+                    Anti-Losing-Streak Win-Back (Separate Player Pool)
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Keeps your {config.target_margin}% House Profit Vault strictly separate while preventing consecutive player losses using unused Player Payout Pool surplus.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <span>Player Win Rate Target</span>
+                      <span className="text-purple-600 dark:text-purple-400">{config.min_win_rate_percent}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={10}
+                      max={100}
+                      step={5}
+                      value={config.min_win_rate_percent}
+                      onChange={(e) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          min_win_rate_percent: Number(e.target.value),
+                        }))
+                      }
+                      className="w-full accent-purple-600"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <span>Max Losing Streak Trigger</span>
+                      <span className="text-amber-600 dark:text-amber-400">{config.max_losing_streak_trigger} Losses</span>
+                    </div>
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={config.max_losing_streak_trigger}
+                      onChange={(e) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          max_losing_streak_trigger: Math.max(1, Math.min(20, Number(e.target.value) || 3)),
+                        }))
+                      }
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white"
+                    />
+                  </div>
+                </div>
+              </div>
+
               {/* Round Timer & Pacing Controls */}
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">

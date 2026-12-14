@@ -1,8 +1,11 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { login as apiLogin, logout as apiLogout, isAuthenticated, decodeToken } from "@/lib/admin";
-import { getToken } from "@/lib/api";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { login as apiLogin, logout as apiLogout, isAuthenticated, isAdminToken, decodeToken } from "@/lib/admin";
+import { getToken, setToken, clearToken } from "@/lib/api";
+import { TOKEN_KEY } from "@/lib/config";
+
+const AUTH_CHANNEL_NAME = "sultan_admin_auth";
 
 export interface SubAdminPermissions {
   can_add_result: boolean;
@@ -82,7 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [assignedUserIds, setAssignedUserIds] = useState<string[]>([]);
   const [permissions, setPermissions] = useState<SubAdminPermissions>(DEFAULT_PERMISSIONS);
 
-  const applyTokenPayload = (payload: any) => {
+  const applyTokenPayload = useCallback((payload: any) => {
     if (!payload) return;
     const isSub = payload.role === "subadmin" || (typeof payload.sub === "string" && payload.sub.startsWith("subadmin:"));
     setRole(isSub ? "subadmin" : "admin");
@@ -151,39 +154,151 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         show_funtarget: true,
       });
     }
-  };
+  }, []);
 
-  useEffect(() => {
-    const ok = isAuthenticated();
-    setAuthenticated(ok);
-    if (ok) {
+  const hydrateFromToken = useCallback(
+    (explicitToken?: string, explicitUser?: string | null) => {
       try {
-        const token = getToken() || "";
+        const token = explicitToken || getToken() || "";
         const payload = decodeToken(token);
         applyTokenPayload(payload);
 
-        const storedUser = typeof window !== "undefined"
-          ? (window.localStorage.getItem("admin_display_user") || window.sessionStorage.getItem("admin_display_user"))
-          : null;
+        const storedUser =
+          explicitUser ??
+          (typeof window !== "undefined"
+            ? window.localStorage.getItem("admin_display_user") ||
+              window.sessionStorage.getItem("admin_display_user")
+            : null);
         if (storedUser) {
           setUsername(storedUser);
         } else if (payload) {
-          setUsername(payload.username === "admin" ? "OurAdmin_777" : (payload.username || payload.full_name || "OurAdmin_777"));
+          setUsername(
+            payload.username === "admin"
+              ? "OurAdmin_777"
+              : payload.username || payload.full_name || "OurAdmin_777"
+          );
         } else {
           setUsername("OurAdmin_777");
         }
       } catch {
         setUsername("OurAdmin_777");
       }
-    } else {
+      setAuthenticated(true);
+    },
+    [applyTokenPayload]
+  );
+
+  useEffect(() => {
+    let active = true;
+    const channel =
+      typeof window !== "undefined" && typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel(AUTH_CHANNEL_NAME)
+        : null;
+
+    const resetUnauthenticated = () => {
+      setAuthenticated(false);
       setUsername(null);
       setRole("admin");
       setAssignedUserIds([]);
-    }
-    setLoading(false);
-  }, []);
+    };
 
-  async function login(credential: string, password: string, remember: boolean = false) {
+    const syncTimerRef: { id: ReturnType<typeof setTimeout> | null } = { id: null };
+
+    const handleChannelMessage = (event: MessageEvent) => {
+      if (!active) return;
+      const data = event.data;
+      if (!data || typeof data !== "object") return;
+
+      if (data.type === "REQUEST_SESSION") {
+        if (isAuthenticated()) {
+          const currentToken = getToken();
+          if (currentToken) {
+            const displayUser =
+              window.localStorage.getItem("admin_display_user") ||
+              window.sessionStorage.getItem("admin_display_user");
+            const remembered = Boolean(window.localStorage.getItem(TOKEN_KEY));
+            channel?.postMessage({
+              type: "SESSION_SYNC",
+              token: currentToken,
+              displayUser,
+              remember: remembered,
+            });
+          }
+        }
+        return;
+      }
+
+      if (data.type === "SESSION_SYNC" && data.token && isAdminToken(data.token)) {
+        if (syncTimerRef.id) {
+          clearTimeout(syncTimerRef.id);
+          syncTimerRef.id = null;
+        }
+        const remembered = Boolean(data.remember);
+        setToken(data.token, remembered);
+        if (data.displayUser) {
+          if (remembered) {
+            window.localStorage.setItem("admin_display_user", data.displayUser);
+          } else {
+            window.sessionStorage.setItem("admin_display_user", data.displayUser);
+          }
+        }
+        hydrateFromToken(data.token, data.displayUser || null);
+        setLoading(false);
+        return;
+      }
+
+      if (data.type === "LOGOUT") {
+        clearToken();
+        window.localStorage.removeItem("admin_display_user");
+        window.sessionStorage.removeItem("admin_display_user");
+        resetUnauthenticated();
+        setLoading(false);
+      }
+    };
+
+    if (channel) {
+      channel.onmessage = handleChannelMessage;
+    }
+
+    const handleStorage = (e: StorageEvent) => {
+      if (!active || e.key !== TOKEN_KEY) return;
+      if (isAuthenticated()) {
+        hydrateFromToken();
+      } else if (!getToken()) {
+        resetUnauthenticated();
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+
+    if (isAuthenticated()) {
+      hydrateFromToken();
+      setLoading(false);
+    } else if (channel) {
+      // New tab (e.g. Support Chat) may lack sessionStorage — ask open tabs before redirecting
+      channel.postMessage({ type: "REQUEST_SESSION" });
+      syncTimerRef.id = setTimeout(() => {
+        if (!active) return;
+        if (!isAuthenticated()) {
+          resetUnauthenticated();
+        } else {
+          hydrateFromToken();
+        }
+        setLoading(false);
+      }, 250);
+    } else {
+      resetUnauthenticated();
+      setLoading(false);
+    }
+
+    return () => {
+      active = false;
+      if (syncTimerRef.id) clearTimeout(syncTimerRef.id);
+      window.removeEventListener("storage", handleStorage);
+      channel?.close();
+    };
+  }, [hydrateFromToken]);
+
+  async function login(credential: string, password: string, remember: boolean = true) {
     await apiLogin(credential, password, remember);
     if (typeof window !== "undefined") {
       if (remember) {
@@ -193,11 +308,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
     const token = getToken() || "";
-    const payload = decodeToken(token);
-    applyTokenPayload(payload);
-
-    setAuthenticated(true);
-    setUsername(credential);
+    hydrateFromToken(token, credential);
+    if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
+      try {
+        const ch = new BroadcastChannel(AUTH_CHANNEL_NAME);
+        ch.postMessage({ type: "SESSION_SYNC", token, displayUser: credential, remember });
+        ch.close();
+      } catch {
+        /* ignore */
+      }
+    }
   }
 
   function logout() {
@@ -205,6 +325,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== "undefined") {
       window.localStorage.removeItem("admin_display_user");
       window.sessionStorage.removeItem("admin_display_user");
+      if (typeof BroadcastChannel !== "undefined") {
+        try {
+          const ch = new BroadcastChannel(AUTH_CHANNEL_NAME);
+          ch.postMessage({ type: "LOGOUT" });
+          ch.close();
+        } catch {
+          /* ignore */
+        }
+      }
     }
     setAuthenticated(false);
     setUsername(null);

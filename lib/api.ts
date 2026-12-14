@@ -44,10 +44,14 @@ client.interceptors.response.use(
       error.response &&
       error.response.status === 401
     ) {
-      // Token invalid/expired — clear and redirect to admin portal login.
+      // Token invalid/expired — clear and redirect to admin portal login preserving target route.
       clearToken();
       if (!window.location.pathname.startsWith("/login")) {
-        window.location.href = "/login";
+        const target = `${window.location.pathname}${window.location.search || ""}`;
+        window.location.href =
+          target && target !== "/"
+            ? `/login?next=${encodeURIComponent(target)}`
+            : "/login";
       }
     }
     return Promise.reject(error);

@@ -182,6 +182,7 @@ export default function SupportPage() {
 
   const [filterChip, setFilterChip] = useState<FilterChip>("all");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -200,6 +201,13 @@ export default function SupportPage() {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const selectedIdRef = useRef<number | null>(null);
+  selectedIdRef.current = selectedId;
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => clearTimeout(t);
+  }, [search]);
 
   useEffect(() => {
     if (!file) {
@@ -222,14 +230,14 @@ export default function SupportPage() {
     try {
       const params: Record<string, string> = {};
       if (backendStatusParam) params.status = backendStatusParam;
-      if (search.trim()) params.search = search.trim();
+      if (debouncedSearch) params.search = debouncedSearch;
       const data = await listSupportConversations(params);
       setConversations(data.conversations ?? []);
       setError(null);
     } catch (e: any) {
       setError(parseApiError(e, "Failed to load conversations"));
     }
-  }, [backendStatusParam, search]);
+  }, [backendStatusParam, debouncedSearch]);
 
   const loadStats = useCallback(async () => {
     try {
@@ -259,21 +267,25 @@ export default function SupportPage() {
       try {
         const shouldScroll = forceScroll || isNearBottom();
         const data = await getSupportConversation(id);
+        if (selectedIdRef.current !== id) return;
         setThread(data.conversation);
         setMessages(data.conversation?.messages ?? []);
         if (shouldScroll) {
           scrollToBottom();
         }
       } catch (e: any) {
-        setError(parseApiError(e, "Failed to load conversation"));
+        if (selectedIdRef.current === id) {
+          setError(parseApiError(e, "Failed to load conversation"));
+        }
       }
     },
     [isNearBottom, scrollToBottom]
   );
 
   useEffect(() => {
-    setLoading(true);
+    if (conversations.length === 0) setLoading(true);
     Promise.all([loadConversations(), loadStats()]).finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadConversations, loadStats]);
 
   // Real-time background sync

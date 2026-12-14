@@ -434,11 +434,15 @@ export default function DashboardLayout({
   useEffect(() => {
     if (isLoginPage) return;
     if (!loading && !authenticated) {
-      router.replace("/login");
+      const target =
+        pathname && pathname !== "/"
+          ? `/login?next=${encodeURIComponent(pathname)}`
+          : "/login";
+      router.replace(target);
     } else if (authenticated) {
       prefetchAllUsers();
     }
-  }, [loading, authenticated, isLoginPage, router]);
+  }, [loading, authenticated, isLoginPage, pathname, router]);
 
   useEffect(() => {
     setOpen(false);
@@ -450,7 +454,13 @@ export default function DashboardLayout({
 
   if (loading || !authenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
+      <div
+        className={
+          isStandaloneSupport
+            ? "flex h-screen w-screen items-center justify-center bg-[#111b21]"
+            : "flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950"
+        }
+      >
         <Spinner />
       </div>
     );

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { Button, Input, ErrorMsg } from "@/components/ui";
@@ -9,16 +9,31 @@ import { motion } from "framer-motion";
 
 const MAX_ATTEMPTS = 5;
 
+function getSafeNextPath(): string {
+  if (typeof window === "undefined") return "/";
+  const raw = new URLSearchParams(window.location.search).get("next") || "";
+  if (raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/login")) {
+    return raw;
+  }
+  return "/";
+}
+
 export default function SultanAdminLoginPage() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, authenticated, loading: authLoading } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [attempts, setAttempts] = useState(0);
   const [showEye, setShowEye] = useState(false);
+
+  useEffect(() => {
+    if (!authLoading && authenticated) {
+      router.replace(getSafeNextPath());
+    }
+  }, [authLoading, authenticated, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,7 +53,7 @@ export default function SultanAdminLoginPage() {
 
     try {
       await login(cleanUsername, password, remember);
-      router.replace("/");
+      router.replace(getSafeNextPath());
     } catch (err: any) {
       setAttempts((prev) => prev + 1);
       const detail = err?.response?.data?.detail;

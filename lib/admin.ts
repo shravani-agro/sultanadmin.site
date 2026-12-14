@@ -715,6 +715,11 @@ export async function updateStarlineBidStatus(id: number, status: string) {
   return res.data;
 }
 
+export async function verifyDepositStatus(id: number) {
+  const res = await client.post(`/admin/deposits/${id}/check-status`, {});
+  return res.data;
+}
+
 export async function approveDeposit(id: number) {
   const res = await client.post(`/admin/deposits/${id}/approve`, {});
   return res.data;

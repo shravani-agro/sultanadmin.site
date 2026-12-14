@@ -14,6 +14,7 @@ import {
 import {
   listDeposits,
   getDepositCounts,
+  verifyDepositStatus,
   approveDeposit,
   rejectDeposit,
   autoRejectExpiredDeposits,
@@ -119,6 +120,20 @@ export default function DepositsPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const handleVerify = async (id: number) => {
+    try {
+      const res = await verifyDepositStatus(id);
+      if (res.confirmed) {
+        toast.success(res.message || `Deposit #${id} verified and credited`);
+      } else {
+        toast.info(res.message || `Deposit #${id} status: ${res.status}`);
+      }
+      load();
+    } catch (e: any) {
+      toast.error(parseApiError(e, "Failed to verify deposit status"));
+    }
+  };
 
   const handleApprove = async (id: number) => {
     if (!confirm(`Are you sure you want to APPROVE deposit #${id}? This will credit the user's wallet.`)) return;
@@ -306,6 +321,16 @@ export default function DepositsPage() {
                               <span className="px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/50 rounded border border-amber-300 dark:border-amber-800">
                                 Expired
                               </span>
+                              {d.method !== "manual_whatsapp" && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleVerify(d.id)}
+                                  className="px-2 py-1 rounded text-xs font-bold bg-sky-500/10 text-sky-700 dark:text-sky-400 hover:bg-sky-600 hover:text-white border border-sky-500/30 transition active:scale-95"
+                                  title="Check Live Gateway Status"
+                                >
+                                  Verify
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => handleReject(d.id)}
@@ -317,6 +342,16 @@ export default function DepositsPage() {
                             </div>
                           ) : (
                             <div className="flex items-center justify-end gap-1.5">
+                              {d.method !== "manual_whatsapp" && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleVerify(d.id)}
+                                  className="px-2.5 py-1 rounded text-xs font-bold bg-sky-500/10 text-sky-700 dark:text-sky-400 hover:bg-sky-600 hover:text-white border border-sky-500/30 transition active:scale-95"
+                                  title="Check Live Gateway Status"
+                                >
+                                  Verify
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => handleApprove(d.id)}
@@ -487,11 +522,24 @@ export default function DepositsPage() {
                     </Button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    {selectedDeposit.method !== "manual_whatsapp" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="flex-1 font-bold text-xs"
+                        onClick={async () => {
+                          await handleVerify(selectedDeposit.id);
+                          setSelectedDeposit(null);
+                        }}
+                      >
+                        ↻ Verify Gateway
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="success"
-                      className="font-bold text-xs"
+                      className="flex-1 font-bold text-xs"
                       onClick={async () => {
                         await handleApprove(selectedDeposit.id);
                         setSelectedDeposit(null);
@@ -502,7 +550,7 @@ export default function DepositsPage() {
                     <Button
                       size="sm"
                       variant="danger"
-                      className="font-bold text-xs"
+                      className="flex-1 font-bold text-xs"
                       onClick={async () => {
                         await handleReject(selectedDeposit.id);
                         setSelectedDeposit(null);

@@ -10,6 +10,7 @@ import {
   listBids,
   listDeposits,
   listWithdrawals,
+  verifyDepositStatus,
   toggleUserActive,
   addUserBonus,
   deductUserFunds,
@@ -347,7 +348,9 @@ export function UserModalProvider({ children }: { children: React.ReactNode }) {
                     {[
                       ...deposits.map((d) => ({
                         id: `dep-${d.id}`,
+                        rawId: d.id,
                         type: "Deposit",
+                        method: d.method,
                         amount: d.amount,
                         status: d.status,
                         date: d.created_at,
@@ -355,7 +358,9 @@ export function UserModalProvider({ children }: { children: React.ReactNode }) {
                       })),
                       ...withdrawals.map((w) => ({
                         id: `wit-${w.id}`,
+                        rawId: w.id,
                         type: "Withdrawal",
+                        method: w.method,
                         amount: w.amount,
                         status: w.status,
                         date: w.requested_at || w.created_at,
@@ -369,7 +374,12 @@ export function UserModalProvider({ children }: { children: React.ReactNode }) {
                           className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 text-xs"
                         >
                           <div>
-                            <span className="font-bold text-slate-800 dark:text-slate-200">{item.type}</span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-slate-800 dark:text-slate-200">{item.type}</span>
+                              {item.method && (
+                                <span className="text-[10px] uppercase text-slate-400">({item.method})</span>
+                              )}
+                            </div>
                             <p className="text-[10px] text-slate-400 mt-0.5">{fmtDateTime(item.date)}</p>
                           </div>
                           <div className="text-right">
@@ -381,7 +391,30 @@ export function UserModalProvider({ children }: { children: React.ReactNode }) {
                               {item.isCredit ? "+" : "-"}
                               {fmtMoney(item.amount)}
                             </span>
-                            <div>
+                            <div className="mt-1 flex items-center justify-end gap-1.5">
+                              {item.type === "Deposit" &&
+                                item.status === "pending" &&
+                                item.method !== "manual_whatsapp" && (
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      try {
+                                        const res = await verifyDepositStatus(item.rawId);
+                                        if (res.confirmed) {
+                                          toast.success(res.message || "Deposit verified and credited!");
+                                        } else {
+                                          toast.info(res.message || `Gateway status: ${res.status}`);
+                                        }
+                                        if (userId) loadUserData(userId);
+                                      } catch (e: any) {
+                                        toast.error(parseApiError(e, "Failed to verify deposit"));
+                                      }
+                                    }}
+                                    className="rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-600 hover:bg-sky-600 hover:text-white transition"
+                                  >
+                                    Verify
+                                  </button>
+                                )}
                               <Badge color={item.status === "completed" || item.status === "processed" ? "emerald" : "amber"}>
                                 {item.status}
                               </Badge>

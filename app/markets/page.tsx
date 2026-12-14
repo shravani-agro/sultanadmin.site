@@ -63,6 +63,8 @@ export default function MarketsPage() {
     auto_calc_bid_times: true,
     sequence_number: 0,
     holiday_status: false,
+    holiday_status_dpsara: false,
+    holiday_status_mahadev: false,
     schedules: [] as { result_time: string; session_label: string }[],
   });
 
@@ -110,6 +112,8 @@ export default function MarketsPage() {
       auto_calc_bid_times: true,
       sequence_number: markets.length + 1,
       holiday_status: false,
+      holiday_status_dpsara: false,
+      holiday_status_mahadev: false,
       schedules: [],
     });
     setEdit({ isNew: true });
@@ -132,6 +136,8 @@ export default function MarketsPage() {
       auto_calc_bid_times: false,
       sequence_number: m.sequence_number || 0,
       holiday_status: m.holiday_status || false,
+      holiday_status_dpsara: m.holiday_status_dpsara ?? m.holiday_status ?? false,
+      holiday_status_mahadev: m.holiday_status_mahadev ?? m.holiday_status ?? false,
       schedules: m.schedules || [],
     });
     setEdit(m);
@@ -150,7 +156,9 @@ export default function MarketsPage() {
         close_bid_time: formData.close_bid_time || (formData.close_time ? subtractMinutes(formData.close_time, 5) : null),
         auto_fetch: formData.auto_fetch,
         sequence_number: Number(formData.sequence_number),
-        holiday_status: formData.holiday_status,
+        holiday_status: formData.holiday_status_dpsara && formData.holiday_status_mahadev,
+        holiday_status_dpsara: formData.holiday_status_dpsara,
+        holiday_status_mahadev: formData.holiday_status_mahadev,
       };
 
       if (formData.market_type === "starline") {
@@ -241,12 +249,34 @@ export default function MarketsPage() {
     }
   };
 
-  const toggleHoliday = async (market: any) => {
+  const toggleBrandHoliday = async (market: any, brand: "dpsara" | "mahadev") => {
     try {
-      const newStatus = !market.holiday_status;
-      await updateMarket(market.id, { holiday_status: newStatus });
-      setMarkets(markets.map((m) => (m.id === market.id ? { ...m, holiday_status: newStatus } : m)));
-      toast.success(`Holiday status updated for ${market.name}`);
+      const currentDp = market.holiday_status_dpsara ?? market.holiday_status ?? false;
+      const currentMh = market.holiday_status_mahadev ?? market.holiday_status ?? false;
+      const nextDp = brand === "dpsara" ? !currentDp : currentDp;
+      const nextMh = brand === "mahadev" ? !currentMh : currentMh;
+      const payload =
+        brand === "dpsara"
+          ? { holiday_status_dpsara: nextDp }
+          : { holiday_status_mahadev: nextMh };
+      await updateMarket(market.id, payload);
+      setMarkets(
+        markets.map((m) =>
+          m.id === market.id
+            ? {
+                ...m,
+                holiday_status_dpsara: nextDp,
+                holiday_status_mahadev: nextMh,
+                holiday_status: nextDp && nextMh,
+              }
+            : m
+        )
+      );
+      toast.success(
+        `${brand === "mahadev" ? "Mahadev777" : "DPSara777"} holiday ${
+          (brand === "dpsara" ? nextDp : nextMh) ? "enabled" : "disabled"
+        } for ${market.name}`
+      );
     } catch (err: any) {
       toast.error("Failed to update holiday status");
     }
@@ -303,7 +333,8 @@ export default function MarketsPage() {
                     <th className="py-3">Name</th>
                     <th className="py-3">Type</th>
                     <th className="py-3">Result Fetch</th>
-                    <th className="py-3">Holiday</th>
+                    <th className="py-3">DPSara Holiday</th>
+                    <th className="py-3">Mahadev Holiday</th>
                     <th className="py-3">Open / Close (Bid Times)</th>
                     <th className="py-3 text-right pr-3">Actions</th>
                   </tr>
@@ -311,7 +342,7 @@ export default function MarketsPage() {
                 <tbody>
                   {markets.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-slate-400">
+                      <td colSpan={9} className="py-12 text-center text-slate-400">
                         No active markets found. Click "+ Create Market" to add one.
                       </td>
                     </tr>
@@ -349,9 +380,14 @@ export default function MarketsPage() {
                         <td className="py-3 text-slate-400 font-mono text-xs">#{m.id}</td>
                         <td className="py-3 font-semibold text-slate-900 dark:text-slate-100">
                           {m.name}{" "}
-                          {m.holiday_status && (
-                            <Badge color="amber" className="ml-2">
-                              Holiday
+                          {(m.holiday_status_dpsara ?? m.holiday_status) && (
+                            <Badge color="brand" className="ml-1.5">
+                              DP Holiday
+                            </Badge>
+                          )}
+                          {(m.holiday_status_mahadev ?? m.holiday_status) && (
+                            <Badge color="amber" className="ml-1.5">
+                              MH Holiday
                             </Badge>
                           )}
                         </td>
@@ -380,12 +416,26 @@ export default function MarketsPage() {
                           </button>
                         </td>
                         <td className="py-3">
-                          <input
-                            type="checkbox"
-                            className="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 rounded focus:ring-brand-500 cursor-pointer"
-                            checked={!!m.holiday_status}
-                            onChange={() => toggleHoliday(m)}
-                          />
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-600 dark:text-slate-300">
+                            <input
+                              type="checkbox"
+                              className="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 rounded focus:ring-brand-500 cursor-pointer"
+                              checked={!!(m.holiday_status_dpsara ?? m.holiday_status)}
+                              onChange={() => toggleBrandHoliday(m, "dpsara")}
+                            />
+                            <span>DPSara</span>
+                          </label>
+                        </td>
+                        <td className="py-3">
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-600 dark:text-slate-300">
+                            <input
+                              type="checkbox"
+                              className="w-4 h-4 text-amber-500 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 cursor-pointer"
+                              checked={!!(m.holiday_status_mahadev ?? m.holiday_status)}
+                              onChange={() => toggleBrandHoliday(m, "mahadev")}
+                            />
+                            <span>Mahadev</span>
+                          </label>
                         </td>
                         <td className="py-3">
                           <div className="text-xs font-mono text-slate-900 dark:text-slate-100 font-semibold">
@@ -460,14 +510,23 @@ export default function MarketsPage() {
                           {m.auto_fetch !== false ? "🟢 Auto ON" : "🟡 Manual"}
                         </button>
 
-                        <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
+                        <label className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
                           <input
                             type="checkbox"
                             className="rounded accent-brand-600"
-                            checked={!!m.holiday_status}
-                            onChange={() => toggleHoliday(m)}
+                            checked={!!(m.holiday_status_dpsara ?? m.holiday_status)}
+                            onChange={() => toggleBrandHoliday(m, "dpsara")}
                           />
-                          <span>Holiday</span>
+                          <span>DP Holiday</span>
+                        </label>
+                        <label className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            className="rounded accent-amber-500"
+                            checked={!!(m.holiday_status_mahadev ?? m.holiday_status)}
+                            onChange={() => toggleBrandHoliday(m, "mahadev")}
+                          />
+                          <span>MH Holiday</span>
                         </label>
                       </div>
 
@@ -685,22 +744,47 @@ export default function MarketsPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Holiday Status</label>
-                  <div className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3">
-                    <span className="text-sm text-slate-700 dark:text-slate-200 font-medium">
-                      {formData.holiday_status ? "Active Holiday" : "Normal"}
-                    </span>
-                    <div className="ml-auto">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={formData.holiday_status ? "danger" : "outline"}
-                        onClick={() =>
-                          setFormData({ ...formData, holiday_status: !formData.holiday_status })
-                        }
-                      >
-                        {formData.holiday_status ? "Turn Off" : "Turn On"}
-                      </Button>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Per-Brand Holidays</label>
+                  <div className="space-y-2">
+                    <div className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3">
+                      <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 font-medium">
+                        👑 DPSara777: {formData.holiday_status_dpsara ? "Holiday" : "Normal"}
+                      </span>
+                      <div className="ml-auto">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={formData.holiday_status_dpsara ? "danger" : "outline"}
+                          onClick={() =>
+                            setFormData({
+                              ...formData,
+                              holiday_status_dpsara: !formData.holiday_status_dpsara,
+                            })
+                          }
+                        >
+                          {formData.holiday_status_dpsara ? "Turn Off" : "Turn On"}
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3">
+                      <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 font-medium">
+                        🔱 Mahadev777: {formData.holiday_status_mahadev ? "Holiday" : "Normal"}
+                      </span>
+                      <div className="ml-auto">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={formData.holiday_status_mahadev ? "danger" : "outline"}
+                          onClick={() =>
+                            setFormData({
+                              ...formData,
+                              holiday_status_mahadev: !formData.holiday_status_mahadev,
+                            })
+                          }
+                        >
+                          {formData.holiday_status_mahadev ? "Turn Off" : "Turn On"}
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </div>

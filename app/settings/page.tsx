@@ -50,6 +50,7 @@ export default function SettingsPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [whatsapp, setWhatsapp] = useState("");
+  const [whatsappMahadev, setWhatsappMahadev] = useState("");
   const [callUs, setCallUs] = useState("");
   const [contactSaving, setContactSaving] = useState(false);
 
@@ -148,9 +149,11 @@ export default function SettingsPage() {
       const data = await getSettings();
       setSettings(data);
       const wa = data.find((s: any) => s.key === "admin_whatsapp_number");
+      const waMh = data.find((s: any) => s.key === "admin_whatsapp_number_mahadev");
       const ca = data.find((s: any) => s.key === "admin_call_us_number");
-      if (wa?.value) setWhatsapp(wa.value);
-      if (ca?.value) setCallUs(ca.value);
+      setWhatsapp(wa?.value ?? "");
+      setWhatsappMahadev(waMh?.value ?? "");
+      if (ca?.value !== undefined) setCallUs(ca.value);
 
       const wbEnabled = data.find((s: any) => s.key === "welcome_bonus_enabled");
       const wbAmount = data.find((s: any) => s.key === "welcome_bonus_amount");
@@ -585,8 +588,13 @@ export default function SettingsPage() {
     setError(null);
     setMsg(null);
     try {
-      await updateSetting("admin_whatsapp_number", whatsapp, "Admin WhatsApp Number");
-      await updateSetting("admin_call_us_number", callUs, "Admin Call Us Number");
+      await updateSetting("admin_whatsapp_number", whatsapp.trim(), "Admin WhatsApp Number (DPSara777)");
+      await updateSetting(
+        "admin_whatsapp_number_mahadev",
+        whatsappMahadev.trim(),
+        "Admin WhatsApp Number (Mahadev777)"
+      );
+      await updateSetting("admin_call_us_number", callUs.trim(), "Admin Call Us Number");
       setMsg("Support contact numbers updated successfully!");
       load();
     } catch (err: any) {
@@ -1979,13 +1987,19 @@ export default function SettingsPage() {
       {/* 5. Support Contact Numbers */}
       <Card title="Support Contact Numbers (App Homepage)">
         <form onSubmit={submitContactNumbers} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="WhatsApp Number">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Field label="👑 DPSara777 WhatsApp (Optional)">
               <Input
                 value={whatsapp}
                 onChange={(e) => setWhatsapp(e.target.value)}
-                placeholder="e.g. +91 8377 999 777"
-                required
+                placeholder="Leave blank for Support screen"
+              />
+            </Field>
+            <Field label="🔱 Mahadev777 WhatsApp (Optional)">
+              <Input
+                value={whatsappMahadev}
+                onChange={(e) => setWhatsappMahadev(e.target.value)}
+                placeholder="Leave blank for Support screen"
               />
             </Field>
             <Field label="Call Us Number">
@@ -1998,7 +2012,7 @@ export default function SettingsPage() {
             </Field>
           </div>
           <p className="text-xs text-slate-500">
-            These numbers are dynamically used on the mobile app home screen for the &quot;WhatsApp&quot; and &quot;Call Us&quot; buttons.
+            When a brand&apos;s WhatsApp number is left blank, that mobile app hides WhatsApp and converts the button into an in-app <strong>Support</strong> button opening live Support Chat.
           </p>
           <Button type="submit" disabled={contactSaving} className="w-full sm:w-auto">
             {contactSaving ? "Saving..." : "Save Support Numbers"}

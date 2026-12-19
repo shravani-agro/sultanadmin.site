@@ -398,6 +398,17 @@ export async function listTransactions(params: any = {}) {
   return res.data;
 }
 
+export async function getTransactionsBifurcation(params: {
+  date_from?: string;
+  date_to?: string;
+  brand?: string;
+  status?: string;
+  search?: string;
+} = {}) {
+  const res = await client.get("/admin/transactions/bifurcation", { params });
+  return res.data;
+}
+
 /* ---------------- Admin: Bids ---------------- */
 
 export async function listBids(params: any = {}) {
@@ -488,6 +499,31 @@ export async function updateBettingLimitsSettings(payload: {
   max_deposit_amount?: number;
 }) {
   const res = await client.put("/admin/betting-limits", payload);
+  return res.data;
+}
+
+export interface WithdrawalSettings {
+  withdrawal_timing_enabled: boolean;
+  withdrawal_start_time: string;
+  withdrawal_end_time: string;
+  start_label?: string;
+  end_label?: string;
+  is_open_now?: boolean;
+  current_ist_time?: string;
+  current_ist_label?: string;
+  min_withdrawal_amount?: number;
+  max_withdrawal_per_day?: number;
+  max_withdrawals_per_day?: number;
+  withdrawal_fee_percent?: number;
+}
+
+export async function getWithdrawalSettings(): Promise<WithdrawalSettings> {
+  const res = await client.get("/admin/withdrawal-settings");
+  return res.data;
+}
+
+export async function updateWithdrawalSettings(payload: Partial<WithdrawalSettings>) {
+  const res = await client.put("/admin/withdrawal-settings", payload);
   return res.data;
 }
 

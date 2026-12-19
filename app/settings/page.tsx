@@ -42,6 +42,7 @@ import {
   updateBettingLimitsSettings,
 } from "@/lib/admin";
 import { UserSelect } from "@/components/UserSelect";
+import { WithdrawalTimingCard } from "@/components/WithdrawalTimingCard";
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<any[]>([]);
@@ -951,6 +952,9 @@ export default function SettingsPage() {
           </div>
         </form>
       </Card>
+
+      {/* Withdrawal Timing Window & Limits (IST) */}
+      <WithdrawalTimingCard variant="card" onSaved={() => load()} />
 
       {/* 1. Deposit Payment Gateway Switcher (Per-Brand: DPSara777 & Mahadev777) */}
       <Card

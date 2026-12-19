@@ -26,6 +26,7 @@ import { parseApiError } from "@/lib/error-parser";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { UserCell } from "@/components/UserCell";
 import { WhatsAppLink } from "@/components/WhatsAppLink";
+import { WithdrawalTimingCard } from "@/components/WithdrawalTimingCard";
 
 const STATUSES: { id: string; label: string; color: string }[] = [
   { id: "", label: "All", color: "slate" },
@@ -244,6 +245,8 @@ export default function WithdrawalsPage() {
           </Button>
         }
       />
+
+      <WithdrawalTimingCard variant="banner" />
 
       {/* Search & Date Filter Card */}
       <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
